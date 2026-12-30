@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Website architecture
+- Use TanStack Start with reusable brand sections in src/components; the official brand site is one editorial page with hash navigation because the brief calls for sections rather than separate pages.
+- Keep media in Lovable Assets with checked-in pointers; the project preview must remain a real screenshot of the linked product.
+- Keep all visual colors and typography in the semantic styles.css design system, including the light appearance, for a coherent monochromatic identity.
