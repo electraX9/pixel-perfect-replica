@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Braces, Cpu, Instagram, Menu, Moon, Sun, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Instagram, Menu, Moon, Sun, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { LiquidNavigation, useLiquidNavigation } from '@/components/liquid-navigation';
 
@@ -57,8 +57,219 @@ function Header() {
   }, [open]);
   return <header className="floating-header"><a href="#home" aria-label="Fluxgate Projects home" onClick={() => setOpen(false)}><Brand compact /></a><nav id="site-navigation" className={`site-nav${open ? ' is-open' : ''}`} aria-label="Main navigation">{navigation.map(item => <a key={item.id} href={`#${item.id}`} className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined} onClick={() => setOpen(false)}>{active === item.id && <motion.span className="nav-active-capsule" layoutId="glass-capsule" transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 32, mass: .8 }} aria-hidden="true"/>}<span className="nav-label">{item.label}</span><ArrowUpRight size={18} className="nav-arrow"/></a>)}</nav><div className="header-actions">{ready && <button className="appearance-button" aria-label={light ? 'Switch to dark appearance' : 'Switch to light appearance'} onClick={() => setLight(!light)}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>}<span className="header-divider"/><a className="header-contact" href="#contact">Let’s talk <ArrowUpRight size={15}/></a><button className="menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen(!open)}>{open ? <X size={22}/> : <Menu size={22}/>}</button></div></header>;
 }
+const LOGO_VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}';
+const LOGO_FRAG = `precision highp float;
+uniform sampler2D L,A;uniform vec2 R,tilt,cell;uniform float T,W,M,asp;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec2 uv(vec2 p){return vec2(p.x/asp,-p.y)*.5+.5;}
+vec2 tex(vec2 p){vec2 u=uv(p);if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return vec2(0);return texture2D(L,u).rg;}
+vec3 env(vec3 r){
+ float a=smoothstep(.55,.95,sin(r.x*3.+r.y*2.+T*.5)*.5+.5);
+ float b=pow(max(dot(r,normalize(vec3(-.5,.7,.5))),0.),18.);
+ float d=pow(max(dot(r,normalize(vec3(.7,-.3,.6))),0.),40.);
+ return vec3(a*.35+b+d*.8);}
+vec4 scene(vec2 frag){
+ vec2 s=(frag-.5*R)/min(R.y*.5,R.x*.8)*1.3;
+ float cy=cos(tilt.x),sy=sin(tilt.x),cx=cos(tilt.y),sx=sin(tilt.y);
+ mat3 m=mat3(cy,0,-sy, 0,1,0, sy,0,cy)*mat3(1,0,0, 0,cx,sx, 0,-sx,cx);
+ vec3 o=vec3(0,0,4)*m, d=normalize(vec3(s,-4))*m;
+ vec3 bg=mix(vec3(0),vec3(1),W);
+ bg-=W*.12*tex(s*.97+vec2(-.04,.06)).g;
+ const float H=.11;
+ float t0=(H-o.z)/d.z, dt=(-2.*H/d.z)/56.;
+ for(int i=0;i<57;i++){
+  vec3 p=o+d*(t0+dt*float(i));
+  vec2 k=tex(p.xy);
+  float h=H*(.35+.65*sqrt(max(0.,1.-(1.-k.g)*(1.-k.g))));
+  if(k.r>.5&&abs(p.z)<=h){
+   float e=.012;
+   vec2 g=vec2(tex(p.xy+vec2(e,0)).g-tex(p.xy-vec2(e,0)).g,tex(p.xy+vec2(0,e)).g-tex(p.xy-vec2(0,e)).g);
+   vec2 out2=-g/(length(g)+.001);
+   float edge=1.-k.g;
+   vec3 n=normalize(vec3(out2*edge*1.6,sign(p.z)*(.25+k.g)));
+   n.xy+=.12*vec2(sin(p.y*7.+T*1.3+p.x*4.),cos(p.x*9.-T+p.y*3.));
+   n=normalize(m*n);
+   vec3 v=normalize(-m*d);
+   float fr=pow(1.-clamp(dot(n,v),0.,1.),2.);
+   vec3 r=reflect(-v,n);
+   vec2 q=p.xy+n.xy*.35;
+   vec3 flow;
+   for(int j=0;j<3;j++){
+    float z=q.x*5.+q.y*3.+float(j)*.35+sin(q.y*4.-T*.8)*1.5;
+    flow[j]=.5+.5*sin(z+T*.6);}
+   vec3 dark=vec3(.13,.14,.16)+flow*.3+env(r)*.9+fr*.75;
+   vec3 light=vec3(.17,.18,.2)+flow*.22+env(r)*.75-fr*.18;
+   vec3 col=mix(dark,light,W);
+   col+=smoothstep(.55,.15,abs(k.g-.35))*pow(max(dot(n,normalize(vec3(-.4,.6,.7))),0.),6.)*.3;
+   if(i>2) col*=.8;
+   return vec4(clamp(col,0.,1.),1);
+  }}
+ return vec4(clamp(bg,0.,1.),0);}
+void main(){
+ vec2 id=floor(gl_FragCoord.xy/cell), mid=(id+.5)*cell;
+ float thr=.65*((id.x*cell.x/R.x)+(1.-id.y*cell.y/R.y))*.5+.35*hash(id);
+ float on=step(thr,M*1.02-.01);
+ if(on<.5){vec4 s=scene(gl_FragCoord.xy);gl_FragColor=vec4(s.rgb*s.a,s.a);return;}
+ vec4 s=scene(mid);
+ float con=abs(dot(s.rgb,vec3(.333))-W);
+ float lvl=s.a>.5?clamp(floor(con*9.+2.+step(.93,hash(id+floor(T*5.)))*2.),1.,9.):0.;
+ vec2 f=fract(gl_FragCoord.xy/cell);
+ float ink=texture2D(A,vec2((lvl+f.x)/10.,1.-f.y)).a;
+ vec3 fg=mix(mix(vec3(1),vec3(0),W),s.rgb,.35);
+ float front=(1.-smoothstep(0.,.08,abs(M-thr)))*step(M,.999);
+ float cover=clamp(ink*(1.+front),0.,1.);
+ gl_FragColor=vec4(fg*cover,cover);}`;
+
+function LiquidGlassLogo() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true });
+    if (!gl) { canvas.style.display = 'none'; return; }
+    const shader = (type: number, src: string) => {
+      const s = gl.createShader(type);
+      if (!s) return null;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    };
+    const vs = shader(gl.VERTEX_SHADER, LOGO_VERT);
+    const fs = shader(gl.FRAGMENT_SHADER, LOGO_FRAG);
+    const program = gl.createProgram();
+    if (!vs || !fs || !program) return;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      canvas.style.display = 'none';
+      return;
+    }
+    gl.useProgram(program);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const atlas = document.createElement('canvas');
+    atlas.width = 320;
+    atlas.height = 48;
+    const ctx = atlas.getContext('2d');
+    if (ctx) {
+      ctx.font = 'bold 40px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff';
+      [...' .:-=+*#%@'].forEach((ch, i) => ctx.fillText(ch, i * 32 + 16, 25));
+    }
+    const load = (image: HTMLImageElement | HTMLCanvasElement) => {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    };
+    const img = new Image();
+    let started = false;
+    let frame = 0;
+    let last = 0;
+    let T = 0;
+    let W = 0;
+    let M = 0;
+    let visible = true;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let uR: WebGLUniformLocation | null = null;
+    let uCell: WebGLUniformLocation | null = null;
+    let uTilt: WebGLUniformLocation | null = null;
+    let uT: WebGLUniformLocation | null = null;
+    let uW: WebGLUniformLocation | null = null;
+    let uM: WebGLUniformLocation | null = null;
+    const draw = (now: number) => {
+      if (!started) return;
+      frame = requestAnimationFrame(draw);
+      const dt = Math.min(.05, (now - last) / 1000);
+      last = now;
+      if (visible) {
+        T += still ? 0 : dt;
+        const d = Math.min(window.devicePixelRatio || 1, 1.5);
+        const w = Math.round(canvas.clientWidth * d);
+        const h = Math.round(canvas.clientHeight * d);
+        if (!w || !h) return;
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          gl.viewport(0, 0, w, h);
+        }
+        const light = document.documentElement.classList.contains('light');
+        const wt = light ? 1 : 0;
+        W += (wt - W) * Math.min(1, dt * 4);
+        const mt = still ? 0 : (T % 9 > 4.5 ? 1 : 0);
+        M += Math.sign(mt - M) * Math.min(Math.abs(mt - M), dt * .65);
+        const tiltX = still ? .3 : Math.sin(T * .6) * .42;
+        const tiltY = still ? -.1 : Math.sin(T * .43) * .1;
+        gl.uniform2f(uR, w, h);
+        gl.uniform2f(uCell, 8 * d, 12 * d);
+        gl.uniform2f(uTilt, tiltX, tiltY);
+        gl.uniform1f(uT, T);
+        gl.uniform1f(uW, W);
+        gl.uniform1f(uM, M);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    };
+    const start = () => {
+      if (started) return;
+      gl.uniform1i(gl.getUniformLocation(program, 'L'), 0);
+      gl.uniform1i(gl.getUniformLocation(program, 'A'), 1);
+      gl.uniform1f(gl.getUniformLocation(program, 'asp'), img.width / img.height);
+      uR = gl.getUniformLocation(program, 'R');
+      uCell = gl.getUniformLocation(program, 'cell');
+      uTilt = gl.getUniformLocation(program, 'tilt');
+      uT = gl.getUniformLocation(program, 'T');
+      uW = gl.getUniformLocation(program, 'W');
+      uM = gl.getUniformLocation(program, 'M');
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+      gl.activeTexture(gl.TEXTURE0);
+      started = true;
+      if (still) {
+        const w = Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 1.5));
+        const h = Math.round(canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 1.5));
+        canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h);
+        const d = Math.min(window.devicePixelRatio || 1, 1.5);
+        gl.uniform2f(uR, w, h);
+        gl.uniform2f(uCell, 8 * d, 12 * d);
+        gl.uniform2f(uTilt, .3, -.1);
+        gl.uniform1f(uT, 0);
+        gl.uniform1f(uW, document.documentElement.classList.contains('light') ? 1 : 0);
+        gl.uniform1f(uM, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        return;
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    img.onload = () => {
+      load(img);
+      start();
+    };
+    img.src = '/fluxgate-mark.png';
+    const observer = new IntersectionObserver(entries => {
+      visible = entries[0]?.isIntersecting ?? true;
+    });
+    observer.observe(canvas);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      img.onload = null;
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    };
+  }, []);
+  return <canvas ref={canvasRef} className="liquid-canvas" aria-hidden="true"/>;
+}
 function Hero() {
-  return <section id="home" className="hero"><div className="hero-orbit" aria-hidden="true"/><div className="hero-visual" aria-hidden="true"><div className="hero-planes"><div><Braces size={76} strokeWidth={1.1}/></div><div><Cpu size={76} strokeWidth={1.1}/></div><div><BookOpen size={76} strokeWidth={1.1}/></div></div></div><div className="hero-content"><h1>Ideas into<br/>systems<span className="headline-dot">.</span></h1><p className="hero-subheading">An independent, non-profit studio in Sri Lanka, building web platforms and learning tools.</p><div className="hero-buttons"><a className="button-primary" href="#projects">Explore Our Work <ArrowUpRight size={18}/></a><a className="button-text" href="#about">About Us <ArrowRight size={17}/></a></div></div><div className="hero-bottom"><span>Based in Sri Lanka</span></div></section>;
+  return <section id="home" className="hero"><div className="hero-orbit" aria-hidden="true"/><div className="hero-visual" aria-hidden="true"><LiquidGlassLogo/></div><div className="hero-content"><h1>Ideas into<br/>systems<span className="headline-dot">.</span></h1><p className="hero-subheading">An independent, non-profit studio in Sri Lanka, building web platforms and learning tools.</p><div className="hero-buttons"><a className="button-primary" href="#projects">Explore Our Work <ArrowUpRight size={18}/></a><a className="button-text" href="#about">About Us <ArrowRight size={17}/></a></div></div><div className="hero-bottom"><span>Based in Sri Lanka</span></div></section>;
 }
 function WhatWeDo() {
   const areas = [
