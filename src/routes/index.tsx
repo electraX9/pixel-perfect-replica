@@ -3,7 +3,7 @@ import { FluxgateWebsite } from '@/components/fluxgate';
 
 const siteUrl = 'https://fluxgateprojects.vercel.app/';
 const title = 'Fluxgate Projects — Ideas into systems.';
-const description = 'Fluxgate Projects is an independent studio in Sri Lanka. We build web platforms and learning tools, including the ICT Toolkit with 20+ interactive tools for ICT and computer science.';
+const description = 'Fluxgate Projects is an independent studio in Sri Lanka. We specialize in web design, web development and system development, and we build the ICT Toolkit with 20+ interactive tools for ICT and computer science.';
 const ogImage = `${siteUrl}og-image.png`;
 const ogImageAlt = 'Fluxgate Projects — Ideas into systems. An independent studio in Sri Lanka.';
 
@@ -18,7 +18,7 @@ const structuredData = {
       logo: `${siteUrl}fluxgate-logo.png`,
       description,
       address: { '@type': 'PostalAddress', addressLocality: 'Colombo', addressCountry: 'LK' },
-      knowsAbout: ['Web platforms', 'Educational technology', 'ICT education', 'Computer science learning tools'],
+      knowsAbout: ['Web design', 'Web development', 'System development', 'ICT education', 'Computer science learning tools'],
       sameAs: ['https://www.instagram.com/fluxgate_projects/', 'https://www.linkedin.com/company/fluxgate-projects/', 'https://icttoolkit.vercel.app/'],
     },
     {
