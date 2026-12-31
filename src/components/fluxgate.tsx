@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Braces, Cpu, Instagram, Menu, Moon, Sun, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Instagram, Menu, Moon, Sun, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { LiquidNavigation, useLiquidNavigation } from '@/components/liquid-navigation';
 
@@ -57,8 +57,97 @@ function Header() {
   }, [open]);
   return <header className="floating-header"><a href="#home" aria-label="Fluxgate Projects home" onClick={() => setOpen(false)}><Brand compact /></a><nav id="site-navigation" className={`site-nav${open ? ' is-open' : ''}`} aria-label="Main navigation">{navigation.map(item => <a key={item.id} href={`#${item.id}`} className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined} onClick={() => setOpen(false)}>{active === item.id && <motion.span className="nav-active-capsule" layoutId="glass-capsule" transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 32, mass: .8 }} aria-hidden="true"/>}<span className="nav-label">{item.label}</span><ArrowUpRight size={18} className="nav-arrow"/></a>)}</nav><div className="header-actions">{ready && <button className="appearance-button" aria-label={light ? 'Switch to dark appearance' : 'Switch to light appearance'} onClick={() => setLight(!light)}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>}<span className="header-divider"/><a className="header-contact" href="#contact">Let’s talk <ArrowUpRight size={15}/></a><button className="menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen(!open)}>{open ? <X size={22}/> : <Menu size={22}/>}</button></div></header>;
 }
+const ASCII_LOGO = [
+  "           +               ",
+  "          / \\              ",
+  "         /   \\             ",
+  "        /     \\            ",
+  "       /       \\           ",
+  "      /         \\          ",
+  "     +           +         ",
+  "      \\         /          ",
+  "       \\       /           ",
+  "        \\     /            ",
+  "         \\   /             ",
+  "          \\ /              ",
+  "           + +             ",
+  "            / \\            ",
+  "           /   \\           ",
+  "          /     \\          ",
+  "         /       \\         ",
+  "        /         \\        ",
+  "       +           +       ",
+  "        \\         /        ",
+  "         \\       /         ",
+  "          \\     /          ",
+  "           \\   /           ",
+  "            \\ /            ",
+  "             +             ",
+];
+
+function AsciiLogo() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cols = (ASCII_LOGO[0] ?? '').length;
+    const total = ASCII_LOGO.length;
+    const cycle = ['.', ':', '+', '#'];
+    const cells: { el: HTMLSpanElement; base: string; row: number; col: number }[] = [];
+    root.querySelectorAll<HTMLSpanElement>('.ascii-cell').forEach(el => {
+      cells.push({ el, base: el.textContent ?? '', row: Number(el.getAttribute('data-row')), col: Number(el.getAttribute('data-col')) });
+    });
+    const active: typeof cells = [];
+    let frame = 0;
+    let tick = 0;
+    let pointer: { x: number; y: number } | null = null;
+    const restore = () => {
+      for (const cell of active) { cell.el.textContent = cell.base; cell.el.classList.remove('is-shift'); }
+      active.length = 0;
+    };
+    const render = () => {
+      frame = 0;
+      if (!pointer) return;
+      restore();
+      const rect = root.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const col0 = ((pointer.x - rect.left) / rect.width) * cols;
+      const row0 = ((pointer.y - rect.top) / rect.height) * total;
+      for (const cell of cells) {
+        const dx = cell.col + .5 - col0;
+        const dy = (cell.row + .5 - row0) * 1.85;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance < 2.7) {
+          const next = distance < 1.15 ? '#' : (cycle[(tick + cell.row * 3 + cell.col * 5) % cycle.length] ?? '+');
+          cell.el.textContent = next;
+          cell.el.classList.add('is-shift');
+          active.push(cell);
+        }
+      }
+    };
+    const move = (event: PointerEvent) => {
+      pointer = { x: event.clientX, y: event.clientY };
+      tick += 1;
+      if (!frame) frame = requestAnimationFrame(render);
+    };
+    const leave = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      pointer = null;
+      restore();
+    };
+    root.addEventListener('pointermove', move);
+    root.addEventListener('pointerleave', leave);
+    return () => {
+      cancelAnimationFrame(frame);
+      root.removeEventListener('pointermove', move);
+      root.removeEventListener('pointerleave', leave);
+    };
+  }, []);
+  return <div ref={ref} className="hero-ascii" aria-hidden="true">{ASCII_LOGO.map((line, row) => <div className="ascii-row" key={row}>{Array.from(line).map((ch, col) => ch === ' ' ? ' ' : <span key={col} className="ascii-cell" data-row={row} data-col={col}>{ch}</span>)}</div>)}</div>;
+}
 function Hero() {
-  return <section id="home" className="hero"><div className="hero-orbit" aria-hidden="true"/><div className="hero-visual" aria-hidden="true"><div className="hero-planes"><div><Braces size={76} strokeWidth={1.1}/></div><div><Cpu size={76} strokeWidth={1.1}/></div><div><BookOpen size={76} strokeWidth={1.1}/></div></div></div><div className="hero-content"><h1>Ideas into<br/>systems<span className="headline-dot">.</span></h1><p className="hero-subheading">An independent, non-profit studio in Sri Lanka, building web platforms and learning tools.</p><div className="hero-buttons"><a className="button-primary" href="#projects">Explore Our Work <ArrowUpRight size={18}/></a><a className="button-text" href="#about">About Us <ArrowRight size={17}/></a></div></div><div className="hero-bottom"><span>Based in Sri Lanka</span></div></section>;
+  return <section id="home" className="hero"><div className="hero-orbit" aria-hidden="true"/><div className="hero-visual" aria-hidden="true"><AsciiLogo/></div><div className="hero-content"><h1>Ideas into<br/>systems<span className="headline-dot">.</span></h1><p className="hero-subheading">An independent, non-profit studio in Sri Lanka, building web platforms and learning tools.</p><div className="hero-buttons"><a className="button-primary" href="#projects">Explore Our Work <ArrowUpRight size={18}/></a><a className="button-text" href="#about">About Us <ArrowRight size={17}/></a></div></div><div className="hero-bottom"><span>Based in Sri Lanka</span></div></section>;
 }
 function WhatWeDo() {
   const areas = [
