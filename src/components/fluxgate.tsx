@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Instagram, Menu, Moon, Sun, X } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { LiquidNavigation, useLiquidNavigation } from '@/components/liquid-navigation';
 import glass from '@/assets/fluxgate-glass.asset.json';
 import toolkit from '@/assets/ict-toolkit-preview.asset.json';
 
@@ -29,7 +31,10 @@ function Header() {
   const [open, setOpen] = useState(false);
   const [light, setLight] = useState(false);
   const [ready, setReady] = useState(false);
-  const [active, setActive] = useState('home');
+  const { active, setActive, busy } = useLiquidNavigation();
+  const reduced = useReducedMotion();
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
   useEffect(() => { setReady(true); }, []);
   useEffect(() => {
     document.documentElement.classList.toggle('light', light);
@@ -37,18 +42,19 @@ function Header() {
   }, [light]);
   useEffect(() => {
     const observer = new IntersectionObserver(entries => {
+      if (busyRef.current) return;
       for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id);
     }, { rootMargin: '-15% 0px -55% 0px' });
     navigation.forEach(({ id }) => { const el = document.getElementById(id); if (el) observer.observe(el); });
     return () => observer.disconnect();
-  }, []);
+  }, [setActive]);
   useEffect(() => {
     if (!open) return;
     const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
   }, [open]);
-  return <header className="floating-header"><a href="#home" aria-label="Fluxgate Projects home" onClick={() => setOpen(false)}><Brand compact /></a><nav className="desktop-nav" aria-label="Main navigation">{navigation.map(item => <a key={item.id} href={`#${item.id}`} className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined}>{item.label}</a>)}</nav><div className="header-actions">{ready && <button className="appearance-button" aria-label={light ? 'Switch to dark appearance' : 'Switch to light appearance'} onClick={() => setLight(!light)}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>}<span className="header-divider"/><a className="header-contact" href="#contact">Let’s talk <ArrowUpRight size={15}/></a><button className="menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>{open ? <X size={22}/> : <Menu size={22}/>}</button></div><nav id="mobile-navigation" className="mobile-nav" aria-label="Mobile navigation" hidden={!open}>{navigation.map(item => <a key={item.id} href={`#${item.id}`} onClick={() => setOpen(false)}>{item.label}<ArrowUpRight size={18}/></a>)}</nav></header>;
+  return <header className="floating-header"><a href="#home" aria-label="Fluxgate Projects home" onClick={() => setOpen(false)}><Brand compact /></a><nav className="desktop-nav" aria-label="Main navigation">{navigation.map(item => <a key={item.id} href={`#${item.id}`} className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined}>{active === item.id && <motion.span className="nav-active-capsule" layoutId="desktop-glass-capsule" transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 32, mass: .8 }} aria-hidden="true"/>}<span className="nav-label">{item.label}</span></a>)}</nav><div className="header-actions">{ready && <button className="appearance-button" aria-label={light ? 'Switch to dark appearance' : 'Switch to light appearance'} onClick={() => setLight(!light)}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>}<span className="header-divider"/><a className="header-contact" href="#contact">Let’s talk <ArrowUpRight size={15}/></a><button className="menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>{open ? <X size={22}/> : <Menu size={22}/>}</button></div><nav id="mobile-navigation" className="mobile-nav" aria-label="Mobile navigation" hidden={!open}>{navigation.map(item => <a key={item.id} href={`#${item.id}`} className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined} onClick={() => setOpen(false)}>{active === item.id && <motion.span className="nav-active-capsule" layoutId="mobile-glass-capsule" transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 32 }} aria-hidden="true"/>}<span className="nav-label">{item.label}</span><ArrowUpRight size={18}/></a>)}</nav></header>;
 }
 function Hero() {
   return <section id="home" className="hero"><div className="hero-orbit" aria-hidden="true"/><div className="hero-visual" aria-hidden="true"><img src={glass.url} alt="" fetchPriority="high" width="1024" height="1024"/><span className="sculpture-caption">FORM / FUNCTION / POSSIBILITY</span></div><div className="hero-content"><div className="eyebrow hero-eyebrow"><span className="status-dot"/> INDEPENDENT THINKING. PURPOSEFUL MAKING.</div><h1>Ideas into<br/>systems<span className="headline-dot">.</span></h1><p className="hero-subheading">Technology into possibilities.</p><p className="hero-description">We create purposeful digital experiences and practical technology solutions designed to make a difference.</p><div className="hero-buttons"><a className="button-primary" href="#projects">Explore Our Work <ArrowUpRight size={18}/></a><a className="button-text" href="#about">Our Philosophy <ArrowRight size={17}/></a></div></div><div className="hero-bottom"><a href="#what-we-do" className="scroll-link"><span className="scroll-icon"><ArrowDown size={15}/></span> SCROLL TO DISCOVER</a><span>BASED IN SRI LANKA <span className="small-cross">+</span> BUILDING FOR EVERYWHERE</span></div></section>;
@@ -70,4 +76,4 @@ function Contact() {
 function Footer() {
  return <footer className="footer"><div className="footer-main"><div><a href="#home" aria-label="Fluxgate Projects back to top"><Brand/></a><p>Purposeful ideas.<br/>Practical possibilities.</p></div><div className="footer-navigation"><span className="eyebrow">EXPLORE</span>{navigation.map(item => <a href={`#${item.id}`} key={item.id}>{item.label}</a>)}</div><div className="footer-navigation"><span className="eyebrow">ELSEWHERE</span><a href="https://icttoolkit.vercel.app/" target="_blank" rel="noopener noreferrer">ICT Toolkit <ArrowUpRight size={13}/></a><a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram <ArrowUpRight size={13}/></a></div><a className="back-to-top" href="#home" aria-label="Back to top"><ArrowRight size={22}/></a></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Fluxgate Projects.</span><span>DESIGNED WITH PURPOSE. BUILT TO MAKE A DIFFERENCE.</span><span>SRI LANKA <span className="small-cross">+</span></span></div></footer>;
 }
-export function FluxgateWebsite() { return <><a href="#main" className="skip-link">Skip to content</a><Header/><main id="main"><Hero/><WhatWeDo/><Projects/><About/><Contact/></main><Footer/></>; }
+export function FluxgateWebsite() { return <LiquidNavigation><a href="#main" className="skip-link">Skip to content</a><Header/><div className="liquid-content"><main id="main"><Hero/><WhatWeDo/><Projects/><About/><Contact/></main><Footer/></div></LiquidNavigation>; }

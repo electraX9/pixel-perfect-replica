@@ -24,6 +24,7 @@ export function LiquidNavigation({ children }: { children: ReactNode }) {
     let mounted = true;
     let control: { stop: () => void } | null = null;
     let lastHash = window.location.hash;
+    let finishCurrent: (() => void) | null = null;
     const previousRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = 'manual';
     const targetFromHash = () => window.location.hash.slice(1) || 'home';
@@ -48,9 +49,11 @@ export function LiquidNavigation({ children }: { children: ReactNode }) {
       target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     };
-    const supported = () => CSS.supports('filter', 'url("#fluxgate-liquid-warp")') && 'SVGFE DisplacementMapElement'.replace(' ', '') in window;
+    const supported = () => CSS.supports('filter', 'url("#fluxgate-liquid-warp")') && 'SVGFEDisplacementMapElement' in window;
     const settle = () => {
       progress.set(0);
+      displacement.current?.setAttribute('scale', '0');
+      finishCurrent = null;
       if (mounted) setBusy(false);
     };
     const run = (intent: NavigationIntent) => {
@@ -64,6 +67,14 @@ export function LiquidNavigation({ children }: { children: ReactNode }) {
       setActive(intent.id === 'main' ? 'home' : intent.id);
       region(); progress.set(0); setCycle(value => value + 1); setBusy(true);
       let committed = false;
+      const finish = () => {
+        if (!mounted) return;
+        if (!committed) { committed = true; commit(intent); }
+        settle();
+        const next = queue.complete();
+        if (next) run(next);
+      };
+      finishCurrent = finish;
       control = animate(progress, 1, {
         duration, ease: [0.42, 0, 0.2, 1],
         onUpdate: value => {
@@ -73,13 +84,7 @@ export function LiquidNavigation({ children }: { children: ReactNode }) {
           if (veil.current) veil.current.style.opacity = String(envelope * .78);
           if (value >= .48 && !committed) { committed = true; commit(intent); }
         },
-        onComplete: () => {
-          if (!mounted) return;
-          if (!committed) commit(intent);
-          settle();
-          const next = queue.complete();
-          if (next) run(next);
-        },
+        onComplete: finish,
       });
     };
     const request = (intent: NavigationIntent) => {
@@ -103,8 +108,9 @@ export function LiquidNavigation({ children }: { children: ReactNode }) {
     };
     const stopForPreference = () => {
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      // Finish the running animation immediately; its completion settles and drains the queue.
-      progress.set(1);
+      reducedRef.current = true;
+      control?.stop();
+      finishCurrent?.();
     };
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     document.addEventListener('click', click);
