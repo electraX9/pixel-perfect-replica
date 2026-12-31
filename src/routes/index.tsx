@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { FluxgateWebsite } from '@/components/fluxgate';
 
-const description = 'Fluxgate Projects is an independent digital technology initiative in Sri Lanka. Discover purposeful digital experiences, educational tools and practical technology solutions.';
+const description = 'Fluxgate Projects is an independent, non-profit initiative in Sri Lanka, building web platforms, educational technology and experimental projects.';
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
     { title: 'Fluxgate Projects — Ideas into systems.' },
