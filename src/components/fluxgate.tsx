@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { LiquidNavigation, useLiquidNavigation } from '@/components/liquid-navigation';
 import glass from '@/assets/fluxgate-glass.asset.json';
 import toolkit from '@/assets/ict-toolkit-preview.asset.json';
+import logo from '@/assets/fluxgate-logo.asset.json';
 
 const navigation = [{ label: 'Home', id: 'home' }, { label: 'Projects', id: 'projects' }, { label: 'About', id: 'about' }, { label: 'Contact', id: 'contact' }];
 const instagramUrl = 'https://www.instagram.com/fluxgate_projects/';
@@ -12,7 +13,7 @@ const contactEmail: string = '';
 const projects = [{ name: 'ICT Toolkit', category: 'Educational Technology / Computer Science', description: 'A comprehensive digital workspace designed to support computer science and ICT learning through practical, interactive and accessible tools.', url: 'https://icttoolkit.vercel.app/', image: toolkit.url }];
 
 export function Brand({ compact = false }: { compact?: boolean }) {
-  return <span className={`brand ${compact ? 'brand-compact' : ''}`}><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M8 9h26l-5 7H15v6h13l-5 7h-8v8H8V9Z" fill="currentColor"/><path d="M2 3h26l-5 4H2V3Z" fill="currentColor" opacity=".5"/></svg><span className="brand-text">FLUXGATE<span>PROJECTS</span></span></span>;
+  return <span className={`brand ${compact ? 'brand-compact' : ''}`}><img className="brand-mark" src={logo.url} width="1080" height="1350" alt="" aria-hidden="true"/><span className="brand-text">FLUXGATE<span>PROJECTS</span></span></span>;
 }
 function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
