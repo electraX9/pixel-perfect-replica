@@ -58,33 +58,38 @@ function Header() {
   return <header className="floating-header"><a href="#home" aria-label="Fluxgate Projects home" onClick={() => setOpen(false)}><Brand compact /></a><nav id="site-navigation" className={`site-nav${open ? ' is-open' : ''}`} aria-label="Main navigation">{navigation.map(item => <a key={item.id} href={`#${item.id}`} className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined} onClick={() => setOpen(false)}>{active === item.id && <motion.span className="nav-active-capsule" layoutId="glass-capsule" transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 32, mass: .8 }} aria-hidden="true"/>}<span className="nav-label">{item.label}</span><ArrowUpRight size={18} className="nav-arrow"/></a>)}</nav><div className="header-actions">{ready && <button className="appearance-button" aria-label={light ? 'Switch to dark appearance' : 'Switch to light appearance'} onClick={() => setLight(!light)}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>}<span className="header-divider"/><a className="header-contact" href="#contact">Let’s talk <ArrowUpRight size={15}/></a><button className="menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen(!open)}>{open ? <X size={22}/> : <Menu size={22}/>}</button></div></header>;
 }
 const MARK_MASK = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 104'%3E%3Cg fill='none' stroke='%23fff' stroke-width='5.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M38 4 L56 22 L38 40 L20 22 Z'/%3E%3Cpath d='M42 42 L60 60 L42 78 L24 60 Z'/%3E%3C/g%3E%3C/svg%3E\")";
-const MARK_COLS = 44;
-const MARK_ROWS = 33;
+const MARK_COLS = 56;
+const MARK_ROWS = 42;
 const CELL_ASPECT = 1.9;
-const MARK_SCALE = 0.46;
-const MARK_SEGMENTS: [number, number, number, number][] = [[38, 4, 56, 22], [56, 22, 38, 40], [38, 40, 20, 22], [20, 22, 38, 4], [42, 42, 60, 60], [60, 60, 42, 78], [42, 78, 24, 60], [24, 60, 42, 42]];
-function distanceToMark(x: number, y: number) {
+const MARK_SCALE = 0.614;
+const MARK_SEGMENTS: [number, number, number, number, string][] = [
+  [38, 4, 56, 22, '\\'], [56, 22, 38, 40, '/'], [38, 40, 20, 22, '\\'], [20, 22, 38, 4, '/'],
+  [42, 42, 60, 60, '\\'], [60, 60, 42, 78, '/'], [42, 78, 24, 60, '\\'], [24, 60, 42, 42, '/'],
+];
+function nearestMark(x: number, y: number) {
   let min = Infinity;
-  for (const [ax, ay, bx, by] of MARK_SEGMENTS) {
+  let glyph = '/';
+  for (const [ax, ay, bx, by, g] of MARK_SEGMENTS) {
     const dx = bx - ax, dy = by - ay;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-    min = Math.min(min, Math.hypot(x - (ax + dx * t), y - (ay + dy * t)));
+    const d = Math.hypot(x - (ax + dx * t), y - (ay + dy * t));
+    if (d < min) { min = d; glyph = g; }
   }
-  return min;
+  return { d: min, glyph };
+}
+function hash(col: number, row: number, seed: number) {
+  const v = Math.sin(col * 127.1 + row * 311.7 + seed * 74.7) * 43758.5453;
+  return v - Math.floor(v);
 }
 const CORE_CHARS = ['#', '+', '#', ':'];
-const EDGE_CHARS = ['/', '\\', '+', ':'];
-const SOFT_CHARS = ['.', ':', '.', '`'];
+const MID_CHARS = [':', '.', ':', '`'];
+const DUST_CHARS = ['.', '.', '`', ','];
 
 function LiquidMark() {
-  const stageRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const markRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const stage = stageRef.current;
     const grid = gridRef.current;
-    const mark = markRef.current;
-    if (!stage || !grid || !mark) return;
+    if (!grid) return;
     const spans = Array.from(grid.querySelectorAll<HTMLSpanElement>('.liquid-cell'));
     const cells = spans.map((el, i) => {
       const col = i % MARK_COLS;
@@ -93,31 +98,31 @@ function LiquidMark() {
       const y = (row + .5) * CELL_ASPECT;
       const lx = (x - MARK_COLS / 2) / MARK_SCALE + 40;
       const ly = (y - (MARK_ROWS * CELL_ASPECT) / 2) / MARK_SCALE + 52;
-      return { el, x, y, dist: distanceToMark(lx, ly) * MARK_SCALE, char: ' ', cls: '' };
+      const near = nearestMark(lx, ly);
+      const n = hash(col, row, 1);
+      const n2 = hash(col, row, 2);
+      const light = 1 - (col / MARK_COLS) * .5 - (row / MARK_ROWS) * .48;
+      return { el, x, y, dist: near.d * MARK_SCALE, glyph: near.glyph, n, n2, light, char: ' ', cls: '' };
     });
-    const pointer = { x: 0, y: 0, active: false };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const draw = (t: number) => {
       for (const cell of cells) {
-        const wave = .65 * Math.sin(cell.x * .36 + t * .8) * Math.cos(cell.y * .3 - t * .62) + .3 * Math.sin((cell.x + cell.y) * .5 - t * 1.1);
-        let v = cell.dist + wave;
-        let energy = 0;
-        if (pointer.active) {
-          const dx = cell.x - pointer.x, dy = cell.y - pointer.y;
-          const dp = Math.sqrt(dx * dx + dy * dy);
-          energy = Math.exp(-(dp * dp) / 48);
-          v += energy * 2.1 * Math.sin(dp * 1.7 - t * 8);
-        }
+        const flow = .52 * Math.sin(cell.x * .3 + t * .55) * Math.cos(cell.y * .24 - t * .42) + .2 * Math.sin((cell.x + cell.y) * .42 + t * .7);
+        const v = cell.dist + flow + (cell.n - .5) * .3;
         let char = ' ';
         let cls = '';
-        if (v < 1.05) {
-          char = CORE_CHARS[Math.floor(Math.abs(t * 2.4 + cell.x * .6 + cell.y * .45 + energy * 8)) % CORE_CHARS.length] ?? '#';
-          cls = 'lc-core';
-        } else if (v < 2.2) {
-          char = EDGE_CHARS[Math.floor(Math.abs(t * 1.8 + cell.x * .5 - cell.y * .6)) % EDGE_CHARS.length] ?? '/';
+        if (v < .95) {
+          char = CORE_CHARS[Math.floor(Math.abs(cell.n * 4 + t * .9 + flow * 2.5)) % CORE_CHARS.length] ?? '#';
+          const glow = cell.light + cell.n2 * .22 + flow * .18;
+          cls = glow > .62 ? 'lc-bright' : 'lc-core';
+        } else if (v < 1.7) {
+          char = cell.n2 > .82 ? '+' : cell.glyph;
           cls = 'lc-edge';
-        } else if (v < 5.2) {
-          char = SOFT_CHARS[Math.floor(Math.abs(t * 1.1 + cell.x * .4 + cell.y * .3)) % SOFT_CHARS.length] ?? '.';
+        } else if (v < 2.7) {
+          char = MID_CHARS[Math.floor(Math.abs(cell.n * 4 + t * .6)) % MID_CHARS.length] ?? ':';
+          cls = 'lc-mid';
+        } else if (v < 6.2 && cell.n2 > .22 + v * .1) {
+          char = DUST_CHARS[Math.floor(Math.abs(cell.n * 4 + t * .4)) % DUST_CHARS.length] ?? '.';
           cls = 'lc-soft';
         }
         if (cell.char !== char) { cell.char = char; cell.el.textContent = char; }
@@ -129,43 +134,18 @@ function LiquidMark() {
     let lastTick = 0;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      if (now - lastTick < 33) return;
+      if (now - lastTick < 50) return;
       lastTick = now;
       draw(now / 1000);
     };
     frame = requestAnimationFrame(tick);
-    const move = (event: PointerEvent) => {
-      const rect = grid.getBoundingClientRect();
-      const srect = stage.getBoundingClientRect();
-      if (!rect.width || !rect.height || !srect.width || !srect.height) return;
-      pointer.x = ((event.clientX - rect.left) / rect.width) * MARK_COLS;
-      pointer.y = ((event.clientY - rect.top) / rect.height) * (MARK_ROWS * CELL_ASPECT);
-      pointer.active = true;
-      const rx = Math.max(-1, Math.min(1, (event.clientX - (srect.left + srect.width / 2)) / (srect.width / 2)));
-      const ry = Math.max(-1, Math.min(1, (event.clientY - (srect.top + srect.height / 2)) / (srect.height / 2)));
-      mark.style.setProperty('--mx', `${(rx * 9).toFixed(2)}px`);
-      mark.style.setProperty('--my', `${(ry * 7).toFixed(2)}px`);
-      mark.style.setProperty('--mr', `${(rx * 2.2).toFixed(2)}deg`);
-    };
-    const leave = () => {
-      pointer.active = false;
-      mark.style.setProperty('--mx', '0px');
-      mark.style.setProperty('--my', '0px');
-      mark.style.setProperty('--mr', '0deg');
-    };
-    stage.addEventListener('pointermove', move);
-    stage.addEventListener('pointerleave', leave);
-    return () => {
-      cancelAnimationFrame(frame);
-      stage.removeEventListener('pointermove', move);
-      stage.removeEventListener('pointerleave', leave);
-    };
+    return () => cancelAnimationFrame(frame);
   }, []);
   const rows: number[] = Array.from({ length: MARK_ROWS }, (_, row) => row);
   const cols: number[] = Array.from({ length: MARK_COLS }, (_, col) => col);
-  return <div ref={stageRef} className="liquid-stage">
+  return <div className="liquid-stage">
     <div ref={gridRef} className="liquid-ascii">{rows.map(row => <div className="liquid-row" key={row}>{cols.map(col => <span className="liquid-cell" key={col}>{' '}</span>)}</div>)}</div>
-    <div ref={markRef} className="liquid-glass"><div className="liquid-mark" style={{ ['--mark-mask' as string]: MARK_MASK }}/></div>
+    <div className="liquid-glass"><div className="liquid-mark" style={{ ['--mark-mask' as string]: MARK_MASK }}/></div>
   </div>;
 }
 function Hero() {
