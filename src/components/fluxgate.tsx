@@ -57,97 +57,119 @@ function Header() {
   }, [open]);
   return <header className="floating-header"><a href="#home" aria-label="Fluxgate Projects home" onClick={() => setOpen(false)}><Brand compact /></a><nav id="site-navigation" className={`site-nav${open ? ' is-open' : ''}`} aria-label="Main navigation">{navigation.map(item => <a key={item.id} href={`#${item.id}`} className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined} onClick={() => setOpen(false)}>{active === item.id && <motion.span className="nav-active-capsule" layoutId="glass-capsule" transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 32, mass: .8 }} aria-hidden="true"/>}<span className="nav-label">{item.label}</span><ArrowUpRight size={18} className="nav-arrow"/></a>)}</nav><div className="header-actions">{ready && <button className="appearance-button" aria-label={light ? 'Switch to dark appearance' : 'Switch to light appearance'} onClick={() => setLight(!light)}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>}<span className="header-divider"/><a className="header-contact" href="#contact">Let’s talk <ArrowUpRight size={15}/></a><button className="menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen(!open)}>{open ? <X size={22}/> : <Menu size={22}/>}</button></div></header>;
 }
-const ASCII_LOGO = [
-  "           +               ",
-  "          / \\              ",
-  "         /   \\             ",
-  "        /     \\            ",
-  "       /       \\           ",
-  "      /         \\          ",
-  "     +           +         ",
-  "      \\         /          ",
-  "       \\       /           ",
-  "        \\     /            ",
-  "         \\   /             ",
-  "          \\ /              ",
-  "           + +             ",
-  "            / \\            ",
-  "           /   \\           ",
-  "          /     \\          ",
-  "         /       \\         ",
-  "        /         \\        ",
-  "       +           +       ",
-  "        \\         /        ",
-  "         \\       /         ",
-  "          \\     /          ",
-  "           \\   /           ",
-  "            \\ /            ",
-  "             +             ",
-];
+const MARK_MASK = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 104'%3E%3Cg fill='none' stroke='%23fff' stroke-width='5.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M38 4 L56 22 L38 40 L20 22 Z'/%3E%3Cpath d='M42 42 L60 60 L42 78 L24 60 Z'/%3E%3C/g%3E%3C/svg%3E\")";
+const MARK_COLS = 44;
+const MARK_ROWS = 33;
+const CELL_ASPECT = 1.9;
+const MARK_SCALE = 0.46;
+const MARK_SEGMENTS: [number, number, number, number][] = [[38, 4, 56, 22], [56, 22, 38, 40], [38, 40, 20, 22], [20, 22, 38, 4], [42, 42, 60, 60], [60, 60, 42, 78], [42, 78, 24, 60], [24, 60, 42, 42]];
+function distanceToMark(x: number, y: number) {
+  let min = Infinity;
+  for (const [ax, ay, bx, by] of MARK_SEGMENTS) {
+    const dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    min = Math.min(min, Math.hypot(x - (ax + dx * t), y - (ay + dy * t)));
+  }
+  return min;
+}
+const CORE_CHARS = ['#', '+', '#', ':'];
+const EDGE_CHARS = ['/', '\\', '+', ':'];
+const SOFT_CHARS = ['.', ':', '.', '`'];
 
-function AsciiLogo() {
-  const ref = useRef<HTMLDivElement>(null);
+function LiquidMark() {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const markRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const root = ref.current;
-    if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const cols = (ASCII_LOGO[0] ?? '').length;
-    const total = ASCII_LOGO.length;
-    const cycle = ['.', ':', '+', '#'];
-    const cells: { el: HTMLSpanElement; base: string; row: number; col: number }[] = [];
-    root.querySelectorAll<HTMLSpanElement>('.ascii-cell').forEach(el => {
-      cells.push({ el, base: el.textContent ?? '', row: Number(el.getAttribute('data-row')), col: Number(el.getAttribute('data-col')) });
+    const stage = stageRef.current;
+    const grid = gridRef.current;
+    const mark = markRef.current;
+    if (!stage || !grid || !mark) return;
+    const spans = Array.from(grid.querySelectorAll<HTMLSpanElement>('.liquid-cell'));
+    const cells = spans.map((el, i) => {
+      const col = i % MARK_COLS;
+      const row = Math.floor(i / MARK_COLS);
+      const x = col + .5;
+      const y = (row + .5) * CELL_ASPECT;
+      const lx = (x - MARK_COLS / 2) / MARK_SCALE + 40;
+      const ly = (y - (MARK_ROWS * CELL_ASPECT) / 2) / MARK_SCALE + 52;
+      return { el, x, y, dist: distanceToMark(lx, ly) * MARK_SCALE, char: ' ', cls: '' };
     });
-    const active: typeof cells = [];
-    let frame = 0;
-    let tick = 0;
-    let pointer: { x: number; y: number } | null = null;
-    const restore = () => {
-      for (const cell of active) { cell.el.textContent = cell.base; cell.el.classList.remove('is-shift'); }
-      active.length = 0;
-    };
-    const render = () => {
-      frame = 0;
-      if (!pointer) return;
-      restore();
-      const rect = root.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const col0 = ((pointer.x - rect.left) / rect.width) * cols;
-      const row0 = ((pointer.y - rect.top) / rect.height) * total;
+    const pointer = { x: 0, y: 0, active: false };
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const draw = (t: number) => {
       for (const cell of cells) {
-        const dx = cell.col + .5 - col0;
-        const dy = (cell.row + .5 - row0) * 1.85;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        if (distance < 2.7) {
-          const next = distance < 1.15 ? '#' : (cycle[(tick + cell.row * 3 + cell.col * 5) % cycle.length] ?? '+');
-          cell.el.textContent = next;
-          cell.el.classList.add('is-shift');
-          active.push(cell);
+        const wave = .65 * Math.sin(cell.x * .36 + t * .8) * Math.cos(cell.y * .3 - t * .62) + .3 * Math.sin((cell.x + cell.y) * .5 - t * 1.1);
+        let v = cell.dist + wave;
+        let energy = 0;
+        if (pointer.active) {
+          const dx = cell.x - pointer.x, dy = cell.y - pointer.y;
+          const dp = Math.sqrt(dx * dx + dy * dy);
+          energy = Math.exp(-(dp * dp) / 48);
+          v += energy * 2.1 * Math.sin(dp * 1.7 - t * 8);
         }
+        let char = ' ';
+        let cls = '';
+        if (v < 1.05) {
+          char = CORE_CHARS[Math.floor(Math.abs(t * 2.4 + cell.x * .6 + cell.y * .45 + energy * 8)) % CORE_CHARS.length] ?? '#';
+          cls = 'lc-core';
+        } else if (v < 2.2) {
+          char = EDGE_CHARS[Math.floor(Math.abs(t * 1.8 + cell.x * .5 - cell.y * .6)) % EDGE_CHARS.length] ?? '/';
+          cls = 'lc-edge';
+        } else if (v < 5.2) {
+          char = SOFT_CHARS[Math.floor(Math.abs(t * 1.1 + cell.x * .4 + cell.y * .3)) % SOFT_CHARS.length] ?? '.';
+          cls = 'lc-soft';
+        }
+        if (cell.char !== char) { cell.char = char; cell.el.textContent = char; }
+        if (cell.cls !== cls) { cell.cls = cls; cell.el.className = cls ? `liquid-cell ${cls}` : 'liquid-cell'; }
       }
     };
+    if (reduced) { draw(0); return; }
+    let frame = 0;
+    let lastTick = 0;
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      if (now - lastTick < 33) return;
+      lastTick = now;
+      draw(now / 1000);
+    };
+    frame = requestAnimationFrame(tick);
     const move = (event: PointerEvent) => {
-      pointer = { x: event.clientX, y: event.clientY };
-      tick += 1;
-      if (!frame) frame = requestAnimationFrame(render);
+      const rect = grid.getBoundingClientRect();
+      const srect = stage.getBoundingClientRect();
+      if (!rect.width || !rect.height || !srect.width || !srect.height) return;
+      pointer.x = ((event.clientX - rect.left) / rect.width) * MARK_COLS;
+      pointer.y = ((event.clientY - rect.top) / rect.height) * (MARK_ROWS * CELL_ASPECT);
+      pointer.active = true;
+      const rx = Math.max(-1, Math.min(1, (event.clientX - (srect.left + srect.width / 2)) / (srect.width / 2)));
+      const ry = Math.max(-1, Math.min(1, (event.clientY - (srect.top + srect.height / 2)) / (srect.height / 2)));
+      mark.style.setProperty('--mx', `${(rx * 9).toFixed(2)}px`);
+      mark.style.setProperty('--my', `${(ry * 7).toFixed(2)}px`);
+      mark.style.setProperty('--mr', `${(rx * 2.2).toFixed(2)}deg`);
     };
     const leave = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      pointer = null;
-      restore();
+      pointer.active = false;
+      mark.style.setProperty('--mx', '0px');
+      mark.style.setProperty('--my', '0px');
+      mark.style.setProperty('--mr', '0deg');
     };
-    root.addEventListener('pointermove', move);
-    root.addEventListener('pointerleave', leave);
+    stage.addEventListener('pointermove', move);
+    stage.addEventListener('pointerleave', leave);
     return () => {
       cancelAnimationFrame(frame);
-      root.removeEventListener('pointermove', move);
-      root.removeEventListener('pointerleave', leave);
+      stage.removeEventListener('pointermove', move);
+      stage.removeEventListener('pointerleave', leave);
     };
   }, []);
-  return <div ref={ref} className="hero-ascii" aria-hidden="true">{ASCII_LOGO.map((line, row) => <div className="ascii-row" key={row}>{Array.from(line).map((ch, col) => ch === ' ' ? ' ' : <span key={col} className="ascii-cell" data-row={row} data-col={col}>{ch}</span>)}</div>)}</div>;
+  const rows: number[] = Array.from({ length: MARK_ROWS }, (_, row) => row);
+  const cols: number[] = Array.from({ length: MARK_COLS }, (_, col) => col);
+  return <div ref={stageRef} className="liquid-stage">
+    <div ref={gridRef} className="liquid-ascii">{rows.map(row => <div className="liquid-row" key={row}>{cols.map(col => <span className="liquid-cell" key={col}>{' '}</span>)}</div>)}</div>
+    <div ref={markRef} className="liquid-glass"><div className="liquid-mark" style={{ ['--mark-mask' as string]: MARK_MASK }}/></div>
+  </div>;
 }
 function Hero() {
-  return <section id="home" className="hero"><div className="hero-orbit" aria-hidden="true"/><div className="hero-visual" aria-hidden="true"><AsciiLogo/></div><div className="hero-content"><h1>Ideas into<br/>systems<span className="headline-dot">.</span></h1><p className="hero-subheading">An independent, non-profit studio in Sri Lanka, building web platforms and learning tools.</p><div className="hero-buttons"><a className="button-primary" href="#projects">Explore Our Work <ArrowUpRight size={18}/></a><a className="button-text" href="#about">About Us <ArrowRight size={17}/></a></div></div><div className="hero-bottom"><span>Based in Sri Lanka</span></div></section>;
+  return <section id="home" className="hero"><div className="hero-orbit" aria-hidden="true"/><div className="hero-visual" aria-hidden="true"><LiquidMark/></div><div className="hero-content"><h1>Ideas into<br/>systems<span className="headline-dot">.</span></h1><p className="hero-subheading">An independent, non-profit studio in Sri Lanka, building web platforms and learning tools.</p><div className="hero-buttons"><a className="button-primary" href="#projects">Explore Our Work <ArrowUpRight size={18}/></a><a className="button-text" href="#about">About Us <ArrowRight size={17}/></a></div></div><div className="hero-bottom"><span>Based in Sri Lanka</span></div></section>;
 }
 function WhatWeDo() {
   const areas = [
