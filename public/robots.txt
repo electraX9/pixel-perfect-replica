@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fluxgateprojects.vercel.app/sitemap.xml
+Sitemap: https://fluxgate-project-atlas.lovable.app/sitemap.xml

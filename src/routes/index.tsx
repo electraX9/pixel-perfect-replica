@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { FluxgateWebsite } from '@/components/fluxgate';
 
-const siteUrl = 'https://fluxgateprojects.vercel.app/';
+const siteUrl = 'https://fluxgate-project-atlas.lovable.app';
+const url = `${siteUrl}/`;
 const title = 'Fluxgate Projects — Ideas into systems.';
-const description = 'Fluxgate Projects is an independent studio in Sri Lanka. We specialize in web design, web development and system development, and we build the ICT Toolkit with 20+ interactive tools for ICT and computer science.';
-const ogImage = `${siteUrl}og-image.png`;
+const description = 'Fluxgate Projects is an independent technology initiative in Sri Lanka creating web design, web development, system development and ICT Toolkit learning tools.';
+const ogImage = `${siteUrl}/og-image.png`;
 const ogImageAlt = 'Fluxgate Projects — Ideas into systems. An independent studio in Sri Lanka.';
 
 const structuredData = {
@@ -12,32 +13,32 @@ const structuredData = {
   '@graph': [
     {
       '@type': 'Organization',
-      '@id': `${siteUrl}#organization`,
+      '@id': `${url}#organization`,
       name: 'Fluxgate Projects',
-      url: siteUrl,
-      logo: `${siteUrl}fluxgate-logo.png`,
+      url,
+      logo: `${siteUrl}/fluxgate-logo.png`,
       description,
       address: { '@type': 'PostalAddress', addressLocality: 'Colombo', addressCountry: 'LK' },
       knowsAbout: ['Web design', 'Web development', 'System development', 'ICT education', 'Computer science learning tools'],
-      sameAs: ['https://www.instagram.com/fluxgate_projects/', 'https://www.linkedin.com/company/fluxgate-projects/', 'https://icttoolkit.vercel.app/'],
+      sameAs: ['https://www.instagram.com/fluxgate_projects/', 'https://www.linkedin.com/company/fluxgate-projects/'],
     },
     {
       '@type': 'WebSite',
-      '@id': `${siteUrl}#website`,
-      url: siteUrl,
+      '@id': `${url}#website`,
+      url,
       name: 'Fluxgate Projects',
       description,
       inLanguage: 'en',
-      publisher: { '@id': `${siteUrl}#organization` },
+      publisher: { '@id': `${url}#organization` },
     },
     {
       '@type': 'WebPage',
-      '@id': `${siteUrl}#webpage`,
-      url: siteUrl,
+      '@id': `${url}#webpage`,
+      url,
       name: title,
       description,
-      isPartOf: { '@id': `${siteUrl}#website` },
-      about: { '@id': `${siteUrl}#organization` },
+      isPartOf: { '@id': `${url}#website` },
+      about: { '@id': `${url}#organization` },
       inLanguage: 'en',
     },
   ],
@@ -48,11 +49,11 @@ export const Route = createFileRoute('/')({
     meta: [
       { title },
       { name: 'description', content: description },
-      { name: 'robots', content: 'index, follow, max-image-preview:large' },
+      { name: 'robots', content: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' },
       { property: 'og:title', content: title },
       { property: 'og:description', content: description },
       { property: 'og:type', content: 'website' },
-      { property: 'og:url', content: siteUrl },
+      { property: 'og:url', content: url },
       { property: 'og:site_name', content: 'Fluxgate Projects' },
       { property: 'og:locale', content: 'en_US' },
       { property: 'og:image', content: ogImage },
@@ -66,7 +67,7 @@ export const Route = createFileRoute('/')({
       { name: 'twitter:image', content: ogImage },
       { name: 'twitter:image:alt', content: ogImageAlt },
     ],
-    links: [{ rel: 'canonical', href: siteUrl }],
+    links: [{ rel: 'canonical', href: url }],
     scripts: [{ type: 'application/ld+json', children: JSON.stringify(structuredData) }],
   }),
   component: FluxgateWebsite,

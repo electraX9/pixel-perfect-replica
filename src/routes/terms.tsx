@@ -1,24 +1,49 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { LegalPage } from '@/components/legal';
 
-const siteUrl = 'https://fluxgateprojects.vercel.app';
+const siteUrl = 'https://fluxgate-project-atlas.lovable.app';
 const url = `${siteUrl}/terms`;
 const title = 'Terms of Use — Fluxgate Projects';
 const description = 'The terms that apply when you use the Fluxgate Projects website.';
+const ogImage = `${siteUrl}/og-image.png`;
+const ogImageAlt = 'Fluxgate Projects — Ideas into systems. An independent initiative in Sri Lanka.';
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${url}#webpage`,
+  url,
+  name: title,
+  description,
+  isPartOf: { '@id': `${siteUrl}/#website` },
+  about: { '@id': `${siteUrl}/#organization` },
+  inLanguage: 'en',
+};
 
 export const Route = createFileRoute('/terms')({
   head: () => ({
     meta: [
       { title },
       { name: 'description', content: description },
-      { name: 'robots', content: 'index, follow' },
+      { name: 'robots', content: 'index, follow, max-image-preview:large' },
       { property: 'og:title', content: title },
       { property: 'og:description', content: description },
       { property: 'og:type', content: 'website' },
       { property: 'og:url', content: url },
       { property: 'og:site_name', content: 'Fluxgate Projects' },
+      { property: 'og:locale', content: 'en_US' },
+      { property: 'og:image', content: ogImage },
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
+      { property: 'og:image:type', content: 'image/png' },
+      { property: 'og:image:alt', content: ogImageAlt },
+      { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:title', content: title },
+      { name: 'twitter:description', content: description },
+      { name: 'twitter:image', content: ogImage },
+      { name: 'twitter:image:alt', content: ogImageAlt },
     ],
     links: [{ rel: 'canonical', href: url }],
+    scripts: [{ type: 'application/ld+json', children: JSON.stringify(structuredData) }],
   }),
   component: TermsPage,
 });
