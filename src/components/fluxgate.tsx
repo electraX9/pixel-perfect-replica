@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, ArrowUpRight, Instagram, Linkedin, Menu, Moon, Sun, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Clock3, Instagram, Linkedin, Menu, Moon, Sun, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { LiquidNavigation, useLiquidNavigation } from '@/components/liquid-navigation';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 
 const navigation = [{ label: 'Home', id: 'home' }, { label: 'Projects', id: 'projects' }, { label: 'About', id: 'about' }, { label: 'Contact', id: 'contact' }];
 const instagramUrl = 'https://www.instagram.com/fluxgate_projects/';
@@ -292,8 +298,38 @@ function CommissionedWork() {
 function About() {
   return <section id="about" className="section about-section"><Reveal><div className="about-grid"><div><h2>About Fluxgate<br/><span className="muted-heading">Projects.</span></h2><div className="purpose-symbol" aria-hidden="true"><div/><div/><div/></div></div><div className="about-copy"><p className="about-lead">Fluxgate Projects is an independent initiative based in Sri Lanka. We specialize in web design, web development and system development.</p><p>We believe useful technology does not always need to be complex. Good tools make everyday tasks simpler, make knowledge easier to access and make technology easier to use.</p><p>Our focus is on creating, experimenting and improving our work over time.</p></div></div></Reveal></section>;
 }
+function RequestForm() {
+  return <div className="request-panel">
+    <div className="request-panel-header">
+      <div><span className="request-kicker">Project requests</span><h3>Tell us about your idea.</h3></div>
+      <span className="request-closed-badge"><Clock3 size={14} aria-hidden="true"/> Closed for now</span>
+    </div>
+    <div className="request-status" id="request-status" role="status">
+      <Clock3 size={17} aria-hidden="true"/>
+      <div><strong>Requests are closed for now.</strong><p>Stay tuned — this form will be available when project requests reopen. No information is sent or stored while it is closed.</p></div>
+    </div>
+    <form className="request-form" aria-label="Project request form" aria-describedby="request-status" onSubmit={event => event.preventDefault()}>
+      <fieldset disabled>
+        <legend className="sr-only">Project request details</legend>
+        <div className="request-form-grid">
+          <div className="request-field"><Label htmlFor="request-name" className="request-label">Full name</Label><Input id="request-name" name="name" type="text" autoComplete="name" required maxLength={100} placeholder="Your name" className="request-input"/></div>
+          <div className="request-field"><Label htmlFor="request-email" className="request-label">Email address</Label><Input id="request-email" name="email" type="email" autoComplete="email" required maxLength={255} placeholder="Your email address" className="request-input"/></div>
+          <div className="request-field"><Label htmlFor="request-organization" className="request-label">Company or organization <span className="request-optional">Optional</span></Label><Input id="request-organization" name="organization" type="text" autoComplete="organization" maxLength={120} placeholder="If applicable" className="request-input"/></div>
+          <div className="request-field"><Label htmlFor="request-project-type" className="request-label">Project type</Label><Select name="projectType" disabled><SelectTrigger id="request-project-type" aria-label="Project type" className="request-select-trigger"><SelectValue placeholder="Choose a project type"/></SelectTrigger><SelectContent><SelectItem value="website">Website or web design</SelectItem><SelectItem value="web-development">Web development</SelectItem><SelectItem value="system-development">System development</SelectItem><SelectItem value="ict-education">ICT or educational tool</SelectItem><SelectItem value="other">Something else</SelectItem></SelectContent></Select></div>
+          <div className="request-field request-field-full" role="group" aria-labelledby="request-services-label"><span id="request-services-label" className="request-label">What do you need?</span><div className="request-checkbox-grid"><label className="request-checkbox-option" htmlFor="request-service-design"><Checkbox id="request-service-design" name="services" value="web-design" aria-label="Web design" disabled className="request-checkbox"/><span>Web design</span></label><label className="request-checkbox-option" htmlFor="request-service-development"><Checkbox id="request-service-development" name="services" value="web-development" aria-label="Web development" disabled className="request-checkbox"/><span>Web development</span></label><label className="request-checkbox-option" htmlFor="request-service-system"><Checkbox id="request-service-system" name="services" value="system-development" aria-label="System development" disabled className="request-checkbox"/><span>System development</span></label></div></div>
+          <div className="request-field"><Label htmlFor="request-budget" className="request-label">Estimated budget <span className="request-optional">Optional</span></Label><Input id="request-budget" name="budget" type="text" maxLength={120} placeholder="A range, if you have one" className="request-input"/></div>
+          <div className="request-field"><Label htmlFor="request-timeline" className="request-label">Preferred timeline</Label><Select name="timeline" disabled><SelectTrigger id="request-timeline" aria-label="Preferred timeline" className="request-select-trigger"><SelectValue placeholder="Choose a timeline"/></SelectTrigger><SelectContent><SelectItem value="flexible">Flexible</SelectItem><SelectItem value="one-to-three-months">Within 1–3 months</SelectItem><SelectItem value="three-to-six-months">Within 3–6 months</SelectItem><SelectItem value="exploring">Just exploring</SelectItem></SelectContent></Select></div>
+          <div className="request-field request-field-full"><Label htmlFor="request-details" className="request-label">Project details</Label><Textarea id="request-details" name="details" required maxLength={2000} placeholder="What are you hoping to build, and why?" className="request-textarea"/></div>
+          <div className="request-field request-field-full"><Label htmlFor="request-referral" className="request-label">How did you find Fluxgate? <span className="request-optional">Optional</span></Label><Input id="request-referral" name="referral" type="text" maxLength={200} placeholder="Instagram, LinkedIn, a friend…" className="request-input"/></div>
+        </div>
+        <div className="request-consent"><Checkbox id="request-consent" name="consent" value="contact-permission" aria-label="Permission to be contacted" disabled className="request-checkbox"/><Label htmlFor="request-consent" className="request-label">I agree to be contacted about this request.</Label></div>
+        <div className="request-form-footer"><p className="request-form-note">The form is visible so you know what to expect. It will become available when requests reopen.</p><Button type="submit" disabled className="request-submit">Requests closed <ArrowUpRight size={16}/></Button></div>
+      </fieldset>
+    </form>
+  </div>;
+}
 function Contact() {
-  return <section id="contact" className="section contact-section"><Reveal><div className="contact-grid"><div><h2>Have an idea<span className="muted-heading">?</span></h2><p>Contact us to turn your idea into a reality. We specialize in web design, web development and system development.</p></div><div className="contact-links"><a href={instagramUrl} target="_blank" rel="noopener noreferrer"><span><Instagram size={22}/><span>Find us on Instagram<small>@fluxgate_projects</small></span></span><ArrowUpRight size={24}/></a><a href={linkedinUrl} target="_blank" rel="noopener noreferrer"><span><Linkedin size={22}/><span>Follow us on LinkedIn<small>Fluxgate Projects</small></span></span><ArrowUpRight size={24}/></a>{contactEmail ? <a href={`mailto:${contactEmail}`}><span><span>Send us an email<small>{contactEmail}</small></span></span><ArrowUpRight size={24}/></a> : <p className="contact-note">Instagram is the best place to reach us.</p>}</div></div></Reveal></section>;
+  return <section id="contact" className="section contact-section"><Reveal><div className="contact-grid"><div><h2>Have an idea<span className="muted-heading">?</span></h2><p>Contact us to turn your idea into a reality. We specialize in web design, web development and system development.</p></div><div className="contact-links"><a href={instagramUrl} target="_blank" rel="noopener noreferrer"><span><Instagram size={22}/><span>Find us on Instagram<small>@fluxgate_projects</small></span></span><ArrowUpRight size={24}/></a><a href={linkedinUrl} target="_blank" rel="noopener noreferrer"><span><Linkedin size={22}/><span>Follow us on LinkedIn<small>Fluxgate Projects</small></span></span><ArrowUpRight size={24}/></a>{contactEmail ? <a href={`mailto:${contactEmail}`}><span><span>Send us an email<small>{contactEmail}</small></span></span><ArrowUpRight size={24}/></a> : <p className="contact-note">Instagram is the best place to reach us.</p>}</div></div><RequestForm /></Reveal></section>;
 }
 function Footer() {
   return <footer className="footer"><div className="footer-main"><div><a href="#home" aria-label="Fluxgate Projects back to top"><Brand/></a><p>An independent initiative in Sri Lanka.</p></div><div className="footer-navigation"><span className="footer-heading">Explore</span>{navigation.map(item => <a href={`#${item.id}`} key={item.id}>{item.label}</a>)}</div><div className="footer-navigation"><span className="footer-heading">Elsewhere</span><a href="https://icttoolkit.vercel.app/" target="_blank" rel="noopener noreferrer">ICT Toolkit <ArrowUpRight size={13}/></a><a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram <ArrowUpRight size={13}/></a><a href={linkedinUrl} target="_blank" rel="noopener noreferrer">LinkedIn <ArrowUpRight size={13}/></a></div><a className="back-to-top" href="#home" aria-label="Back to top"><ArrowRight size={22}/></a></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Fluxgate Projects.</span><span className="footer-legal"><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Use</Link></span><span>Sri Lanka</span></div></footer>;

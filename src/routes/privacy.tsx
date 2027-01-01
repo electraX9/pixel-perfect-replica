@@ -54,7 +54,7 @@ function PrivacyPage() {
       <p>This policy explains what information is handled when you use this website. Fluxgate Projects is an independent initiative based in Sri Lanka.</p>
 
       <h2>Information we collect</h2>
-      <p>This website has no accounts, no sign-up forms, no contact forms and no newsletter. We do not ask you for personal information and we do not sell or share any personal data.</p>
+      <p>This website has no accounts, no sign-up forms and no newsletter. The project-request form is currently closed: its fields are disabled, and no form information is sent or stored while it is closed. We do not sell or share any personal data.</p>
 
       <h2>Cookies and tracking</h2>
       <p>This website does not set cookies and does not use local storage. We do not use analytics, advertising or tracking tools.</p>

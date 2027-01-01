@@ -4,3 +4,4 @@
 - [x] Verify desktop/mobile, reduced motion, fallback navigation and build checks.
 - [ ] Enable email link — waiting on the official contact email; Instagram remains available.
 - [x] Improve search metadata, social sharing tags and crawlable site signals.
+- [ ] Add a detailed project-request form that remains closed and does not accept submissions.
